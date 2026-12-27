@@ -4,4 +4,15 @@ Rails.application.routes.draw do
 
   # Readiness: the app can serve requests, database included.
   get "health" => "health#show"
+
+  # Same origin as the web app, so the session cookie needs no CORS.
+  scope "api" do
+    resource :account, only: %i[show create destroy]
+    resource :session, only: %i[create destroy]
+    resources :groups, only: %i[index show create] do
+      resources :invites, only: :create
+      resource :membership, only: :destroy
+    end
+    post "invites/accept" => "invites#accept"
+  end
 end
