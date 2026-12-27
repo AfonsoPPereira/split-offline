@@ -14,6 +14,8 @@ export interface Group {
   currency: string
   /** 1 while the server does not know this group yet. A number, because IndexedDB cannot index booleans. */
   isNew: 0 | 1
+  /** Everything up to this revision is on the device. */
+  revision: number
   /** The server refuses this group: the user left it or was removed. */
   accessEnded?: boolean
 }

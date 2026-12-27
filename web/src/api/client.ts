@@ -97,7 +97,16 @@ export type ApiResult = { mutation_id: string } & (
   | { status: 'rejected'; error: string; record?: ApiExpense | ApiSettlement | null }
 )
 
+export interface ApiChanges {
+  expenses: ApiExpense[]
+  settlements: ApiSettlement[]
+  revision: number
+  more: boolean
+}
+
 export const api = {
+  changes: (groupId: string, after: number) =>
+    request<ApiChanges>('GET', `/groups/${groupId}/changes?after=${after}`),
   push: (groupId: string, mutations: ApiMutation[]) =>
     request<{ results: ApiResult[]; revision: number }>('POST', `/groups/${groupId}/sync`, { mutations }),
   signUp: (account: { email: string; password: string; name: string }) =>

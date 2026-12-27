@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { ApiError, NetworkError } from '../api/client'
 import { db } from '../db/db'
 import { syncGroups } from './groups'
+import { pullGroup } from './pull'
 import { pushGroup } from './push'
 
 export type SyncState = 'idle' | 'syncing' | 'offline' | 'signed-out' | 'error'
@@ -73,4 +74,5 @@ async function syncOnce(): Promise<void> {
 
 async function syncGroup(groupId: string): Promise<void> {
   await pushGroup(groupId)
+  await pullGroup(groupId)
 }

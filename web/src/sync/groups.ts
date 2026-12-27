@@ -13,7 +13,8 @@ export async function syncGroups(): Promise<void> {
 async function saveGroups(groups: ApiGroup[]): Promise<void> {
   await db.transaction('rw', db.groups, db.members, async () => {
     for (const { id, name, currency, members } of groups) {
-      await db.groups.put({ id, name, currency, isNew: 0 })
+      const revision = (await db.groups.get(id))?.revision ?? 0
+      await db.groups.put({ id, name, currency, isNew: 0, revision })
       await db.members.bulkPut(
         members.map((member) => ({
           groupId: id,

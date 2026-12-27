@@ -27,6 +27,7 @@ test('creates a group made offline before sending its expenses', async () => {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     calls.push(`${init.method} ${url}`)
     if (url === '/api/groups') return Response.json(init.method === 'GET' ? [] : {})
+    if (url.includes('/changes')) return Response.json({ expenses: [], settlements: [], revision: 1, more: false })
     return Response.json({
       results: JSON.parse(String(init.body)).mutations.map((mutation: { mutation_id: string }) => ({
         mutation_id: mutation.mutation_id,
