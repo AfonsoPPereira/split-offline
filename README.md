@@ -1,6 +1,6 @@
 # Split Offline
 
-> **Status: in development.** Accounts, groups and invites work. Expenses, balances and settlements work on one device, without a connection, and are not synced yet.
+> **Status: in development.** Accounts, groups and invites work. Expenses, balances and settlements work without a connection and are sent to the server later. Other devices cannot receive them yet.
 
 Split Offline will let homes and groups of friends share expenses **even without a connection**. Changes are saved on the device first and synced later, without losing or duplicating data.
 

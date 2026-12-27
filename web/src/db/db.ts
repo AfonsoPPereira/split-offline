@@ -14,6 +14,8 @@ export interface Group {
   currency: string
   /** 1 while the server does not know this group yet. A number, because IndexedDB cannot index booleans. */
   isNew: 0 | 1
+  /** The server refuses this group: the user left it or was removed. */
+  accessEnded?: boolean
 }
 
 export interface Member {
@@ -36,6 +38,8 @@ export interface Expense {
   shares: Shares
   /** Calendar date, YYYY-MM-DD. Not a timestamp: a dinner on the 5th stays on the 5th everywhere. */
   spentOn: string
+  /** The last server version this row is based on. 0 until the server has it. */
+  version: number
   /** Deleted rows are kept, so that other devices can learn about the deletion. */
   deletedAt: string | null
 }
@@ -47,7 +51,42 @@ export interface Settlement {
   toId: string
   amountCents: number
   settledOn: string
+  version: number
   deletedAt: string | null
+}
+
+export type RecordType = 'expense' | 'settlement'
+export type ExpenseChanges = Partial<
+  Pick<Expense, 'payerId' | 'description' | 'amountCents' | 'splitMode' | 'shares' | 'spentOn'>
+>
+export type SettlementChanges = Partial<Pick<Settlement, 'fromId' | 'toId' | 'amountCents' | 'settledOn'>>
+
+/** A change that the server has not confirmed yet. */
+export interface OutboxEntry {
+  seq: number
+  mutationId: string
+  groupId: string
+  recordType: RecordType
+  recordId: string
+  action: 'create' | 'update' | 'delete'
+  baseVersion: number
+  changes: ExpenseChanges & SettlementChanges
+  /**
+   * True from the first attempt to send it. The server may have applied it even if no answer
+   * came back, so a retry must be identical. Later edits go into a new entry.
+   */
+  frozen: boolean
+}
+
+/** A change that the server refused. Kept until the user has seen it. */
+export interface Issue {
+  id: string
+  groupId: string
+  recordType: RecordType
+  recordId: string
+  action: OutboxEntry['action']
+  changes: OutboxEntry['changes']
+  message: string
 }
 
 export class AppDatabase extends Dexie {
@@ -56,6 +95,8 @@ export class AppDatabase extends Dexie {
   members!: Table<Member, [string, string]>
   expenses!: EntityTable<Expense, 'id'>
   settlements!: EntityTable<Settlement, 'id'>
+  outbox!: EntityTable<OutboxEntry, 'seq'>
+  issues!: EntityTable<Issue, 'id'>
 
   constructor(name = 'split-offline') {
     super(name)
@@ -66,6 +107,8 @@ export class AppDatabase extends Dexie {
       members: '[groupId+userId], groupId',
       expenses: 'id, groupId',
       settlements: 'id, groupId',
+      outbox: '++seq, groupId, recordId',
+      issues: 'id, groupId',
     })
   }
 }
