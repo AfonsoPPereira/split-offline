@@ -2,6 +2,7 @@ import { liveQuery } from 'dexie'
 import { useEffect } from 'react'
 import { db } from '../db/db'
 import { sync } from './engine'
+import { listenForChanges } from './live'
 
 const RETRY_MS = 30_000
 
@@ -21,12 +22,15 @@ export function useSync(): void {
       if ((await db.outbox.count()) > 0) run()
     }, RETRY_MS)
 
+    const stopListening = listenForChanges(run)
+
     run()
     window.addEventListener('online', run)
     window.addEventListener('focus', run)
     return () => {
       outbox.unsubscribe()
       clearInterval(timer)
+      stopListening()
       window.removeEventListener('online', run)
       window.removeEventListener('focus', run)
     }

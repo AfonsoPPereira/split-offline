@@ -15,11 +15,16 @@ module Sync
     # The lock makes revisions visible in order: a device can never see revision 8
     # while 7 is still being written by someone else.
     def call
-      @group.with_lock do
-        results = @mutations.map { |data| process(data) }
-        @group.save!
-        results
+      changed = false
+      results = @group.with_lock do
+        @mutations.map { |data| process(data) }.tap do
+          changed = @group.changed?
+          @group.save!
+        end
       end
+      # After the commit: a device that pulls at once must find the change.
+      ChangesChannel.announce(@group) if changed
+      results
     end
 
     private

@@ -7,6 +7,7 @@ Rails.application.routes.draw do
 
   # Same origin as the web app, so the session cookie needs no CORS.
   scope "api" do
+    mount ActionCable.server => "/cable"
     resource :account, only: %i[show create destroy]
     resource :session, only: %i[create destroy]
     resources :groups, only: %i[index show create] do
