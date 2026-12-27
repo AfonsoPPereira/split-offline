@@ -12,6 +12,7 @@ Rails.application.routes.draw do
     resources :groups, only: %i[index show create] do
       resources :invites, only: :create
       resource :membership, only: :destroy
+      resource :sync, only: :create
     end
     post "invites/accept" => "invites#accept"
   end
