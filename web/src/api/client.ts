@@ -1,3 +1,5 @@
+import type { ConflictField } from '../db/db'
+
 export interface Account {
   id: string
   email: string
@@ -94,6 +96,7 @@ export interface ApiMutation {
 
 export type ApiResult = { mutation_id: string } & (
   | { status: 'applied'; version: number }
+  | { status: 'conflict'; fields: ConflictField[]; record: ApiExpense }
   | { status: 'rejected'; error: string; record?: ApiExpense | ApiSettlement | null }
 )
 

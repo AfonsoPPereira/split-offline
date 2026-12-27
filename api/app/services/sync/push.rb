@@ -87,12 +87,16 @@ module Sync
 
     def update(mutation)
       record = find(mutation)
-      raise InvalidMutation, "the record was deleted" if record.deleted?
-      raise InvalidMutation, "the record was changed by someone else" if record.version != mutation.base_version
+      raise InvalidMutation, "base_version is newer than the record" if mutation.base_version > record.version
+      return conflict([ "deleted" ]) if record.deleted?
 
-      write(record, mutation.changes)
+      edit = ExpenseEdit.new(record, mutation.changes, mutation.base_version)
+      # Fields without a conflict are saved even when others wait for the user's decision.
+      write(record, edit.mergeable) if edit.mergeable.any?
+      edit.conflicts.any? ? conflict(edit.conflicts) : applied(record)
     end
 
+    # Delete wins over an edit that this person has not seen: the editor can restore it.
     # Deleting twice is not an error: both people wanted the same thing.
     def destroy(mutation)
       record = find(mutation)
@@ -104,6 +108,7 @@ module Sync
       attributes["shares_by_user"] = attributes.delete("shares") if attributes.key?("shares")
       record.assign_attributes(attributes)
       record.version += 1 if record.persisted?
+      record.track_field_versions(changes.keys.map(&:to_s)) if record.is_a?(Expense)
       record.revision = @group.revision += 1
       record.save!
       applied(record)
@@ -115,6 +120,7 @@ module Sync
 
     def records(mutation) = mutation.record_type == "expense" ? @group.expenses : @group.settlements
 
+    def conflict(fields) = { "status" => "conflict", "fields" => fields }
     def applied(record) = { "status" => "applied", "version" => record.version }
     def rejected(message) = { "status" => "rejected", "error" => message }
   end

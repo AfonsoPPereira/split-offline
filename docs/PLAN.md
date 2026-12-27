@@ -75,10 +75,12 @@ Action Cable sends only "group X is now at revision 131". Clients then pull. If 
 | `groups` | id (uuid), name, currency, revision |
 | `memberships` | group_id, user_id, role |
 | `invites` | group_id, token_digest, expires_at |
-| `expenses` | id (uuid), group_id, payer_id, description, amount_cents, spent_on, version, revision, deleted_at |
+| `expenses` | id (uuid), group_id, payer_id, description, amount_cents, spent_on, split_mode, version, field_versions, revision, deleted_at |
 | `expense_shares` | expense_id, user_id, amount_cents |
 | `settlements` | id (uuid), group_id, from_id, to_id, amount_cents, version, revision, deleted_at |
 | `processed_mutations` | mutation_id (unique), group_id, user_id, result |
+
+`field_versions` stores the version in which each field last changed. This is how the server tells edits to the same field from edits to different ones.
 
 Deleted rows keep `deleted_at`, so other devices learn about the deletion.
 
