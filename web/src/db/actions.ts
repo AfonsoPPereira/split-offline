@@ -23,7 +23,7 @@ export async function createGroup(name: string, currency: string): Promise<strin
   const id = crypto.randomUUID()
   await db.transaction('rw', db.profile, db.groups, db.members, async () => {
     const me = await currentProfile()
-    await db.groups.add({ id, name, currency, isNew: 1 })
+    await db.groups.add({ id, name, currency, isNew: 1, revision: 0 })
     await db.members.add({ groupId: id, userId: me.id, name: me.name, active: true })
   })
   return id
