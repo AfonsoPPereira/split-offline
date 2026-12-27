@@ -18,4 +18,7 @@ Rails.application.routes.draw do
     end
     post "invites/accept" => "invites#accept"
   end
+
+  root "web#show"
+  get "*path" => "web#show", constraints: ->(request) { !request.path.start_with?("/api/") }
 end

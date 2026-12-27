@@ -23,6 +23,9 @@ const test = base.extend<{ ana: Page; rui: Page }>({
   },
 })
 
+// Requests that pass through a service worker cannot be intercepted with `route`.
+test.use({ serviceWorkers: 'block' })
+
 async function signUp(browser: Browser, name: string, url = '/'): Promise<Page> {
   const page = await (await browser.newContext()).newPage()
   await page.goto(url)
