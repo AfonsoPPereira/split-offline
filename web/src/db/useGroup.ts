@@ -5,7 +5,11 @@ import { db, type Expense, type Group, type Member, type Settlement } from './db
 
 export interface GroupData {
   group: Group
+  /** People in the group now. */
   members: Member[]
+  allMembers: Member[]
+  /** The current ones, plus former members who still owe or are owed money. */
+  people: Member[]
   expenses: Expense[]
   settlements: Settlement[]
   balances: Map<string, number>
@@ -32,10 +36,14 @@ export function useGroup(groupId: string): GroupData | null | undefined {
   return useMemo(() => {
     if (!rows) return rows
     const names = new Map(rows.members.map(({ userId, name }) => [userId, name]))
+    const balances = calculateBalances([...names.keys()], rows.expenses, rows.settlements)
     return {
       ...rows,
+      members: rows.members.filter(({ active }) => active),
+      allMembers: rows.members,
+      people: rows.members.filter(({ active, userId }) => active || balances.get(userId) !== 0),
       expenses: rows.expenses.sort((a, b) => b.spentOn.localeCompare(a.spentOn)),
-      balances: calculateBalances([...names.keys()], rows.expenses, rows.settlements),
+      balances,
       nameOf: (userId: string) => names.get(userId) ?? 'Former member',
     }
   }, [rows])

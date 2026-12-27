@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { BackLink } from '../components/BackLink'
+import { InviteButton } from '../components/InviteButton'
 import { NotFound } from '../components/NotFound'
 import { useGroup } from '../db/useGroup'
 import { formatDate } from '../domain/dates'
@@ -11,7 +12,7 @@ export function GroupScreen() {
   if (data === undefined) return null
   if (data === null) return <NotFound what="group" />
 
-  const { group, members, expenses, balances, nameOf } = data
+  const { group, people, expenses, balances, nameOf } = data
   const money = (cents: number) => formatMoney(cents, group.currency)
 
   return (
@@ -22,7 +23,7 @@ export function GroupScreen() {
       <section aria-labelledby="balances">
         <h2 id="balances">Balances</h2>
         <ul className="list">
-          {members.map(({ userId, name }) => {
+          {people.map(({ userId, name }) => {
             const cents = balances.get(userId) ?? 0
             return (
               <li key={userId} className="row">
@@ -37,6 +38,10 @@ export function GroupScreen() {
         <Link className="button secondary" to={`/groups/${groupId}/settle`}>
           Settle up
         </Link>
+      </section>
+
+      <section>
+        <InviteButton groupId={groupId} />
       </section>
 
       <section aria-labelledby="expenses">

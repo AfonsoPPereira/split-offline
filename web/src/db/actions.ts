@@ -18,15 +18,20 @@ export interface SettlementInput {
   settledOn: string
 }
 
-export async function createGroup(name: string, currency: string, memberNames: string[]): Promise<string> {
+export async function createGroup(name: string, currency: string): Promise<string> {
   const id = crypto.randomUUID()
-  await db.transaction('rw', db.groups, db.members, async () => {
-    await db.groups.add({ id, name, currency })
-    await db.members.bulkAdd(
-      memberNames.map((memberName) => ({ groupId: id, userId: crypto.randomUUID(), name: memberName })),
-    )
+  await db.transaction('rw', db.profile, db.groups, db.members, async () => {
+    const me = await currentProfile()
+    await db.groups.add({ id, name, currency, isNew: 1 })
+    await db.members.add({ groupId: id, userId: me.id, name: me.name, active: true })
   })
   return id
+}
+
+async function currentProfile() {
+  const me = await db.profile.toCollection().first()
+  if (!me) throw new Error('Not signed in')
+  return me
 }
 
 /** The last check before money is stored, whatever the form did. */

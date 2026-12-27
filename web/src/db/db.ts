@@ -1,16 +1,27 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Shares } from '../domain/money'
 
+/** The signed-in user, kept on the device so that the app opens without a connection. */
+export interface Profile {
+  id: string
+  email: string
+  name: string
+}
+
 export interface Group {
   id: string
   name: string
   currency: string
+  /** 1 while the server does not know this group yet. A number, because IndexedDB cannot index booleans. */
+  isNew: 0 | 1
 }
 
 export interface Member {
   groupId: string
   userId: string
   name: string
+  /** False for people who left. Old expenses still mention them. */
+  active: boolean
 }
 
 export type SplitMode = 'equal' | 'exact'
@@ -40,6 +51,7 @@ export interface Settlement {
 }
 
 export class AppDatabase extends Dexie {
+  profile!: EntityTable<Profile, 'id'>
   groups!: EntityTable<Group, 'id'>
   members!: Table<Member, [string, string]>
   expenses!: EntityTable<Expense, 'id'>
@@ -47,9 +59,10 @@ export class AppDatabase extends Dexie {
 
   constructor(name = 'split-offline') {
     super(name)
-    // Never edit a released version: add the next one, so that existing devices can upgrade.
+    // Once released, never edit a version: add the next one, so that existing devices can upgrade.
     this.version(1).stores({
-      groups: 'id',
+      profile: 'id',
+      groups: 'id, isNew',
       members: '[groupId+userId], groupId',
       expenses: 'id, groupId',
       settlements: 'id, groupId',

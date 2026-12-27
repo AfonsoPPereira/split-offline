@@ -13,6 +13,26 @@ RSpec.describe "Groups and invites", type: :request do
     expect(json["members"]).to eq([ { "user_id" => ana.id, "name" => "Ana", "role" => "owner", "active" => true } ])
   end
 
+  it "keeps the ID from the device, and creates the group once" do
+    id = SecureRandom.uuid
+    sign_in ana
+    2.times { post_json "/api/groups", group: { id:, name: "Home", currency: "EUR" } }
+
+    expect(response).to have_http_status(:ok)
+    expect(json["id"]).to eq(id)
+    expect(Group.sole.memberships.count).to eq(1)
+  end
+
+  it "does not reveal or change a group of someone else with the same ID" do
+    group = create_group(ana, name: "Secret")
+    sign_in rui
+    post_json "/api/groups", group: { id: group.id, name: "Mine", currency: "EUR" }
+
+    expect(response).to have_http_status(:conflict)
+    expect(response.body).not_to include("Secret")
+    expect(group.reload.memberships.pluck(:user_id)).to eq([ ana.id ])
+  end
+
   it "lists only the user's own groups" do
     create_group(rui, name: "Secret")
     create_group(ana, name: "Mine")
