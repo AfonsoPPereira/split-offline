@@ -20,7 +20,13 @@ export function ExpenseScreen() {
 }
 
 function ExpenseForm({ data, expense }: { data: GroupData; expense?: Expense }) {
-  const { group, members } = data
+  const { group } = data
+  // Someone who left can still be part of an older expense.
+  const members = data.members.concat(
+    data.allMembers.filter(
+      ({ userId, active }) => !active && expense && (userId in expense.shares || userId === expense.payerId),
+    ),
+  )
   const navigate = useNavigate()
   const groupPath = `/groups/${group.id}`
 

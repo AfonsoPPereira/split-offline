@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { db } from './db/db'
+import { addMembers, signInAs } from './test/data'
 
 const user = userEvent.setup()
 
@@ -14,15 +16,17 @@ beforeEach(() => {
 })
 
 async function openNewGroup() {
+  await signInAs('Ana')
   render(
     <MemoryRouter>
       <App />
     </MemoryRouter>,
   )
-  await user.type(screen.getByLabelText('Name'), 'Trip')
-  await user.type(screen.getByLabelText('People'), 'Ana, Rui, Marta')
+  await user.type(await screen.findByLabelText('Name'), 'Trip')
   await user.click(screen.getByRole('button', { name: 'Create group' }))
   await screen.findByRole('heading', { name: 'Trip' })
+  await addMembers((await db.groups.toCollection().first())!.id, 'Rui', 'Marta')
+  await screen.findByText('Marta')
 }
 
 async function addExpense(description: string, amount: string) {

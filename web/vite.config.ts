@@ -8,6 +8,8 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  // Same origin as the API, as in production: the session cookie needs no CORS.
+  server: { proxy: { '/api': process.env.API_URL ?? 'http://localhost:3010' } },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',

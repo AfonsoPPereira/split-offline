@@ -40,5 +40,8 @@ module SplitOffline
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # API mode leaves this out. Without it, the session cookie is never sent.
+    config.middleware.use ActionDispatch::Cookies
   end
 end

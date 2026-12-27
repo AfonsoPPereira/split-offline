@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest'
 import { addExpense, addSettlement, createGroup, deleteExpense, updateExpense, type ExpenseInput } from './actions'
+import { addMembers, signInAs } from '../test/data'
 import { db } from './db'
 
 async function setup() {
-  const groupId = await createGroup('Trip', 'EUR', ['Ana', 'Rui', 'Marta'])
+  await signInAs('Ana')
+  const groupId = await createGroup('Trip', 'EUR')
+  await addMembers(groupId, 'Rui', 'Marta')
   const ids = (await db.members.where({ groupId }).toArray()).map(({ userId }) => userId).sort()
   const input: ExpenseInput = {
     payerId: ids[0],
