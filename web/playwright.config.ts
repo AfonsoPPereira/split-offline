@@ -25,7 +25,8 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `npm run dev -- --port ${WEB_PORT} --strictPort`,
+      // The production build: the service worker does not exist in development.
+      command: `npm run build && npm run preview -- --port ${WEB_PORT} --strictPort`,
       env: { API_URL: `http://localhost:${API_PORT}` },
       url: `http://localhost:${WEB_PORT}`,
     },
