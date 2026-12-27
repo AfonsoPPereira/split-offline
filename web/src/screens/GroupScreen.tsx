@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { BackLink } from '../components/BackLink'
+import { Conflicts } from '../components/Conflicts'
 import { InviteButton } from '../components/InviteButton'
 import { Issues } from '../components/Issues'
 import { NotFound } from '../components/NotFound'
@@ -22,6 +23,7 @@ export function GroupScreen() {
       <BackLink to="/">Groups</BackLink>
       <h1>{group.name}</h1>
       <SyncStatus groupId={groupId} />
+      <Conflicts groupId={groupId} />
       <Issues groupId={groupId} />
 
       <section aria-labelledby="balances">

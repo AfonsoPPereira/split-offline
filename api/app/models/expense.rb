@@ -13,6 +13,19 @@ class Expense < ApplicationRecord
   validate { validate_members(:shares, current_shares.map(&:user_id)) }
   validate :shares_add_up
 
+  # An amount without its split could leave shares that do not add up, so they are one field.
+  FIELD_GROUPS = {
+    "money" => %w[amount_cents split_mode shares],
+    "payer_id" => %w[payer_id],
+    "description" => %w[description],
+    "spent_on" => %w[spent_on]
+  }.freeze
+
+  def track_field_versions(changed)
+    groups = FIELD_GROUPS.select { |_, attributes| attributes.intersect?(changed) }.keys
+    self.field_versions = field_versions.merge(groups.index_with(version))
+  end
+
   # Takes { user_id => cents } and replaces all the shares.
   def shares_by_user=(amounts)
     shares.each { |share| share.mark_for_destruction unless amounts.key?(share.user_id) }

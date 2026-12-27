@@ -4,6 +4,7 @@ import { NotFound } from './components/NotFound'
 import { db } from './db/db'
 import { AccountScreen } from './screens/AccountScreen'
 import { AuthScreen } from './screens/AuthScreen'
+import { ConflictScreen } from './screens/ConflictScreen'
 import { ExpenseScreen } from './screens/ExpenseScreen'
 import { GroupScreen } from './screens/GroupScreen'
 import { GroupsScreen } from './screens/GroupsScreen'
@@ -28,6 +29,7 @@ function SignedIn() {
       <Route path="/groups/:groupId" element={<GroupScreen />} />
       <Route path="/groups/:groupId/expenses/new" element={<ExpenseScreen />} />
       <Route path="/groups/:groupId/expenses/:expenseId" element={<ExpenseScreen />} />
+      <Route path="/groups/:groupId/conflicts/:recordId" element={<ConflictScreen />} />
       <Route path="/groups/:groupId/settle" element={<SettleScreen />} />
       <Route path="*" element={<NotFound what="page" />} />
     </Routes>

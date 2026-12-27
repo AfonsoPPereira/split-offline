@@ -91,6 +91,18 @@ export interface Issue {
   message: string
 }
 
+/** Fields as the server groups them: the amount and its split are one field, `money`. */
+export type ConflictField = 'money' | 'payer_id' | 'description' | 'spent_on' | 'deleted'
+
+/** An edit that clashed with someone else's. Waits until the user chooses. */
+export interface Conflict {
+  recordId: string
+  groupId: string
+  fields: ConflictField[]
+  /** The whole expense as this user had it, to be able to restore it after a deletion. */
+  mine: Required<ExpenseChanges>
+}
+
 export class AppDatabase extends Dexie {
   profile!: EntityTable<Profile, 'id'>
   groups!: EntityTable<Group, 'id'>
@@ -99,6 +111,7 @@ export class AppDatabase extends Dexie {
   settlements!: EntityTable<Settlement, 'id'>
   outbox!: EntityTable<OutboxEntry, 'seq'>
   issues!: EntityTable<Issue, 'id'>
+  conflicts!: EntityTable<Conflict, 'recordId'>
 
   constructor(name = 'split-offline') {
     super(name)
@@ -111,6 +124,7 @@ export class AppDatabase extends Dexie {
       settlements: 'id, groupId',
       outbox: '++seq, groupId, recordId',
       issues: 'id, groupId',
+      conflicts: 'recordId, groupId',
     })
   }
 }

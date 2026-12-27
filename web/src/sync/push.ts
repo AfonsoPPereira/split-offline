@@ -1,5 +1,6 @@
-import { api, type ApiResult } from '../api/client'
-import { db, type OutboxEntry } from '../db/db'
+import { api, type ApiExpense, type ApiResult } from '../api/client'
+import { toInput } from '../db/conflicts'
+import { db, type ConflictField, type OutboxEntry } from '../db/db'
 import { takeBatch } from '../db/outbox'
 import { saveServerRecord } from './records'
 import { toApiMutation } from './wire'
@@ -11,7 +12,7 @@ export async function pushGroup(groupId: string): Promise<void> {
     const { results } = await api.push(groupId, batch.map(toApiMutation))
     const byId = new Map(results.map((result) => [result.mutation_id, result]))
 
-    await db.transaction('rw', db.expenses, db.settlements, db.outbox, db.issues, async () => {
+    await db.transaction('rw', db.expenses, db.settlements, db.outbox, db.issues, db.conflicts, async () => {
       for (const entry of batch) {
         const result = byId.get(entry.mutationId)
         if (!result) throw new Error('The server did not answer every mutation')
@@ -25,6 +26,8 @@ export async function pushGroup(groupId: string): Promise<void> {
 async function handleResult(entry: OutboxEntry, result: ApiResult): Promise<void> {
   await db.outbox.delete(entry.seq)
   if (result.status === 'applied') return handleApplied(entry, result.version)
+
+  if (result.status === 'conflict') return handleConflict(entry, result.fields, result.record)
 
   await db.issues.put({
     id: entry.mutationId,
@@ -42,6 +45,21 @@ async function handleResult(entry: OutboxEntry, result: ApiResult): Promise<void
     await db.outbox.where({ recordId: entry.recordId }).delete()
     await tableOf(entry).delete(entry.recordId)
   }
+}
+
+async function handleConflict(entry: OutboxEntry, fields: ConflictField[], record: ApiExpense): Promise<void> {
+  const local = await db.expenses.get(entry.recordId)
+  if (local) {
+    const earlier = await db.conflicts.get(entry.recordId)
+    await db.conflicts.put({
+      recordId: entry.recordId,
+      groupId: entry.groupId,
+      fields: [...new Set([...(earlier?.fields ?? []), ...fields])],
+      // The entry on top: a pull may have replaced fields on screen, but not what was sent.
+      mine: { ...toInput(local), ...entry.changes },
+    })
+  }
+  await saveServerRecord(entry.groupId, 'expense', record)
 }
 
 async function handleApplied(entry: OutboxEntry, version: number): Promise<void> {
