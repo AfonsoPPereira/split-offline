@@ -18,5 +18,6 @@ class Group < ApplicationRecord
       membership.role = role if membership.new_record?
       membership.update!(left_at: nil)
     end
+    ChangesChannel.announce(self, members_changed: true)
   end
 end

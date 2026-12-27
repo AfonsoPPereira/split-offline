@@ -1,0 +1,9 @@
+# PostgreSQL carries the messages between processes, so there is no Redis to run.
+development:
+  adapter: async
+
+test:
+  adapter: test
+
+production:
+  adapter: postgresql
