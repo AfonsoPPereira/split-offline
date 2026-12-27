@@ -62,7 +62,44 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   return data as T
 }
 
+export interface ApiExpense {
+  id: string
+  payer_id: string
+  description: string
+  amount_cents: number
+  split_mode: 'equal' | 'exact'
+  shares: Record<string, number>
+  spent_on: string
+  version: number
+  deleted_at: string | null
+}
+
+export interface ApiSettlement {
+  id: string
+  from_id: string
+  to_id: string
+  amount_cents: number
+  settled_on: string
+  version: number
+  deleted_at: string | null
+}
+
+export interface ApiMutation {
+  mutation_id: string
+  type: string
+  record_id: string
+  base_version: number
+  changes: Record<string, unknown>
+}
+
+export type ApiResult = { mutation_id: string } & (
+  | { status: 'applied'; version: number }
+  | { status: 'rejected'; error: string; record?: ApiExpense | ApiSettlement | null }
+)
+
 export const api = {
+  push: (groupId: string, mutations: ApiMutation[]) =>
+    request<{ results: ApiResult[]; revision: number }>('POST', `/groups/${groupId}/sync`, { mutations }),
   signUp: (account: { email: string; password: string; name: string }) =>
     request<Account>('POST', '/account', { account }),
   signIn: (session: { email: string; password: string }) => request<Account>('POST', '/session', { session }),

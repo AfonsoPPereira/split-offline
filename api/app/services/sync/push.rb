@@ -28,9 +28,17 @@ module Sync
       mutation = Mutation.new(data)
       processed = ProcessedMutation.find_by(mutation_id: mutation.id)
       result = processed ? previous_result(processed) : remember(mutation, apply(mutation))
-      { "mutation_id" => mutation.id, **result }
+      { "mutation_id" => mutation.id, **result, **current_record(mutation, result) }
     rescue InvalidMutation => error
       { "mutation_id" => (data["mutation_id"] if data.is_a?(Hash)), **rejected(error.message) }
+    end
+
+    # The device already shows its own change. When that is refused, it needs the real state back.
+    # Read now instead of stored with the result, so that a late retry does not get an old copy.
+    def current_record(mutation, result)
+      return {} if result["status"] == "applied" || !mutation.valid?
+
+      { "record" => records(mutation).find_by(id: mutation.record_id)&.as_sync_json }
     end
 
     def previous_result(processed)
@@ -48,7 +56,8 @@ module Sync
     def apply(mutation)
       revision = @group.revision
       ApplicationRecord.transaction(requires_new: true) do
-        mutation.validate!
+        raise InvalidMutation, mutation.error unless mutation.valid?
+
         perform(mutation)
       end
     rescue InvalidMutation => error

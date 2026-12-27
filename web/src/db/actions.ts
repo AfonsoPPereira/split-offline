@@ -1,5 +1,6 @@
-import { isValidAmount, sharesMatchTotal, splitEqually, type Shares } from '../domain/money'
-import { db, type Expense, type Settlement, type SplitMode } from './db'
+import { isValidAmount, sameMoney, sharesMatchTotal, splitEqually, type Shares } from '../domain/money'
+import { db, type Expense, type ExpenseChanges, type Settlement, type SplitMode } from './db'
+import { queue } from './outbox'
 
 export interface ExpenseInput {
   payerId: string
@@ -56,31 +57,69 @@ export async function addExpense(groupId: string, input: ExpenseInput): Promise<
     ...expenseFields(input),
     id: crypto.randomUUID(),
     groupId,
+    version: 0,
     deletedAt: null,
   }
-  await db.expenses.add(expense)
+  await db.transaction('rw', db.expenses, db.outbox, async () => {
+    await db.expenses.add(expense)
+    await queue('expense', expense, 'create', expenseFields(input))
+  })
   return expense.id
 }
 
 export async function updateExpense(id: string, input: ExpenseInput): Promise<void> {
   const fields = expenseFields(input)
-  await db.expenses.update(id, (expense) => {
-    Object.assign(expense, fields)
+  await db.transaction('rw', db.expenses, db.outbox, async () => {
+    const expense = await db.expenses.get(id)
+    if (!expense) return
+    const changes = changedFields(expense, fields)
+    if (Object.keys(changes).length === 0) return
+    await db.expenses.put({ ...expense, ...changes })
+    await queue('expense', expense, 'update', changes)
   })
 }
 
+/** Only what changed is sent, so that edits to different fields can be merged. */
+function changedFields(before: Expense, after: ExpenseInput): ExpenseChanges {
+  const changes: ExpenseChanges = {}
+  if (after.payerId !== before.payerId) changes.payerId = after.payerId
+  if (after.description !== before.description) changes.description = after.description
+  if (after.spentOn !== before.spentOn) changes.spentOn = after.spentOn
+  // Amount and split count as one field, so shares always add up.
+  if (!sameMoney(before, after)) {
+    changes.amountCents = after.amountCents
+    changes.splitMode = after.splitMode
+    changes.shares = after.shares
+  }
+  return changes
+}
+
 export async function deleteExpense(id: string): Promise<void> {
-  await db.expenses.update(id, { deletedAt: new Date().toISOString() })
+  await db.transaction('rw', db.expenses, db.outbox, async () => {
+    const expense = await db.expenses.get(id)
+    if (!expense || expense.deletedAt) return
+    await db.expenses.put({ ...expense, deletedAt: new Date().toISOString() })
+    await queue('expense', expense, 'delete')
+  })
 }
 
 export async function addSettlement(groupId: string, input: SettlementInput): Promise<string> {
   if (!isValidAmount(input.amountCents)) throw new RangeError('Invalid amount')
   if (input.fromId === input.toId) throw new RangeError('A payment needs two different people')
-  const settlement: Settlement = { ...input, id: crypto.randomUUID(), groupId, deletedAt: null }
-  await db.settlements.add(settlement)
+  const settlement: Settlement = { ...input, id: crypto.randomUUID(), groupId, version: 0, deletedAt: null }
+  await db.transaction('rw', db.settlements, db.outbox, async () => {
+    await db.settlements.add(settlement)
+    const { fromId, toId, amountCents, settledOn } = input
+    await queue('settlement', settlement, 'create', { fromId, toId, amountCents, settledOn })
+  })
   return settlement.id
 }
 
 export async function deleteSettlement(id: string): Promise<void> {
-  await db.settlements.update(id, { deletedAt: new Date().toISOString() })
+  await db.transaction('rw', db.settlements, db.outbox, async () => {
+    const settlement = await db.settlements.get(id)
+    if (!settlement || settlement.deletedAt) return
+    await db.settlements.put({ ...settlement, deletedAt: new Date().toISOString() })
+    await queue('settlement', settlement, 'delete')
+  })
 }

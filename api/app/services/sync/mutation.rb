@@ -10,27 +10,32 @@ module Sync
     # An amount without its split, or the other way round, could leave shares that do not add up.
     MONEY_FIELDS = %w[amount_cents split_mode shares].freeze
 
-    attr_reader :id, :record_id, :base_version, :changes
+    attr_reader :id, :record_id, :base_version, :changes, :error
 
     def initialize(data)
       invalid!("mutation must be an object") unless data.is_a?(Hash)
       @id = uuid(data["mutation_id"], "mutation_id")
       @data = data
+      check
+    rescue InvalidMutation => error
+      raise unless @id
+
+      # A mutation with a valid ID gets a stored answer, even when the rest is wrong.
+      @error = error.message
     end
 
-    # Separate from the constructor: a mutation with a valid ID gets an answer, even when the rest is wrong.
-    def validate!
-      invalid!("unknown type") unless TYPES.include?(@data["type"])
-      @record_id = uuid(@data["record_id"], "record_id")
-      @base_version = integer(@data["base_version"], "base_version")
-      @changes = action == "delete" ? {} : checked_changes(@data["changes"])
-      self
-    end
-
+    def valid? = error.nil?
     def record_type = @data["type"].split(".").first
     def action = @data["type"].split(".").last
 
     private
+
+    def check
+      invalid!("unknown type") unless TYPES.include?(@data["type"])
+      @record_id = uuid(@data["record_id"], "record_id")
+      @base_version = integer(@data["base_version"], "base_version")
+      @changes = action == "delete" ? {} : checked_changes(@data["changes"])
+    end
 
     def checked_changes(changes)
       invalid!("changes must be an object") unless changes.is_a?(Hash)

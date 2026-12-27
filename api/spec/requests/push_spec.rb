@@ -102,6 +102,7 @@ RSpec.describe "POST /api/groups/:id/sync", type: :request do
         mutation("expense.update", record_id: id, base_version: 1, changes: { description: "Brunch" }))
       expect(results.map { |result| result["status"] }).to eq(%w[applied rejected])
       expect(Expense.sole.description).to eq("Lunch")
+      expect(results.last["record"]).to include("description" => "Lunch", "version" => 2, "amount_cents" => 1000)
     end
   end
 

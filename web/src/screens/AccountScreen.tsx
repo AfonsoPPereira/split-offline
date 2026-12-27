@@ -2,11 +2,15 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
 import { BackLink } from '../components/BackLink'
+import { AuthForm } from '../components/AuthForm'
 import { db } from '../db/db'
 import { deleteAccount, signOut } from '../session'
+import { sync, useSyncState } from '../sync/engine'
 
 export function AccountScreen() {
   const profile = useLiveQuery(() => db.profile.toCollection().first())
+  const pending = useLiveQuery(() => db.outbox.count()) ?? 0
+  const state = useSyncState()
   const [error, setError] = useState('')
 
   async function attempt(action: () => Promise<void>) {
@@ -16,6 +20,11 @@ export function AccountScreen() {
     } catch (cause) {
       setError(errorMessage(cause))
     }
+  }
+
+  async function leaveDevice() {
+    const warning = `${pending} changes are not synced yet and will be lost. Sign out anyway?`
+    if (pending === 0 || window.confirm(warning)) await signOut()
   }
 
   function submitDeletion(event: FormEvent<HTMLFormElement>) {
@@ -31,9 +40,10 @@ export function AccountScreen() {
       <p>
         {profile?.name} <small className="muted">{profile?.email}</small>
       </p>
+      {state === 'signed-out' && <AuthForm email={profile?.email} onDone={() => void sync()} />}
       {error && <p role="alert">{error}</p>}
       <section>
-        <button type="button" className="secondary" onClick={() => attempt(signOut)}>
+        <button type="button" className="secondary" onClick={() => attempt(leaveDevice)}>
           Sign out
         </button>
         <p className="muted">Signing out removes the groups from this device. They stay on the server.</p>

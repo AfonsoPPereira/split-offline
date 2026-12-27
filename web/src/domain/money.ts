@@ -52,6 +52,23 @@ export function sharesMatchTotal(amountCents: number, shares: Shares): boolean {
   )
 }
 
+interface Money {
+  amountCents: number
+  splitMode: string
+  shares: Shares
+}
+
+/** Amount and split count as one value: comparing them apart could hide shares that do not add up. */
+export function sameMoney(a: Money, b: Money): boolean {
+  const ids = Object.keys(a.shares)
+  return (
+    a.amountCents === b.amountCents &&
+    a.splitMode === b.splitMode &&
+    ids.length === Object.keys(b.shares).length &&
+    ids.every((id) => a.shares[id] === b.shares[id])
+  )
+}
+
 /** Positive: the group owes this member. Negative: this member owes the group. */
 export function calculateBalances(
   memberIds: string[],

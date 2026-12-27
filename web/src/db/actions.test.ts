@@ -43,6 +43,7 @@ test('refuses exact shares that do not add up', async () => {
 test('a deleted expense stays in the database, marked as deleted', async () => {
   const { groupId, input } = await setup()
   const id = await addExpense(groupId, input)
+  await db.outbox.clear() // As if it was synced.
   await deleteExpense(id)
   expect((await db.expenses.get(id))?.deletedAt).toBeTruthy()
 })
