@@ -1,0 +1,66 @@
+import { Link, useParams } from 'react-router'
+import { BackLink } from '../components/BackLink'
+import { NotFound } from '../components/NotFound'
+import { useGroup } from '../db/useGroup'
+import { formatDate } from '../domain/dates'
+import { formatMoney } from '../domain/money'
+
+export function GroupScreen() {
+  const { groupId = '' } = useParams()
+  const data = useGroup(groupId)
+  if (data === undefined) return null
+  if (data === null) return <NotFound what="group" />
+
+  const { group, members, expenses, balances, nameOf } = data
+  const money = (cents: number) => formatMoney(cents, group.currency)
+
+  return (
+    <main>
+      <BackLink to="/">Groups</BackLink>
+      <h1>{group.name}</h1>
+
+      <section aria-labelledby="balances">
+        <h2 id="balances">Balances</h2>
+        <ul className="list">
+          {members.map(({ userId, name }) => {
+            const cents = balances.get(userId) ?? 0
+            return (
+              <li key={userId} className="row">
+                <span>{name}</span>
+                <span className={cents > 0 ? 'positive' : cents < 0 ? 'negative' : 'muted'}>
+                  {cents === 0 ? 'settled' : cents > 0 ? `gets ${money(cents)}` : `owes ${money(-cents)}`}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <Link className="button secondary" to={`/groups/${groupId}/settle`}>
+          Settle up
+        </Link>
+      </section>
+
+      <section aria-labelledby="expenses">
+        <h2 id="expenses">Expenses</h2>
+        {expenses.length === 0 && <p className="muted">No expenses yet.</p>}
+        <ul className="list">
+          {expenses.map((expense) => (
+            <li key={expense.id}>
+              <Link className="row" to={`/groups/${groupId}/expenses/${expense.id}`}>
+                <span>
+                  {expense.description}
+                  <small className="muted">
+                    {formatDate(expense.spentOn)} · paid by {nameOf(expense.payerId)}
+                  </small>
+                </span>
+                <span>{money(expense.amountCents)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link className="button" to={`/groups/${groupId}/expenses/new`}>
+          Add expense
+        </Link>
+      </section>
+    </main>
+  )
+}
