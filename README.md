@@ -90,4 +90,8 @@ npm run test:e2e
 
 ## Deploy
 
-The [Dockerfile](Dockerfile) builds one image in which Rails also serves the web app. It needs `DATABASE_URL`, `SECRET_KEY_BASE` and a proxy that handles HTTPS. Rate limits are counted per instance; live updates go through PostgreSQL, so they work with several. For a public demo, run `bin/rails demo:reset` daily.
+The [Dockerfile](Dockerfile) builds one image in which Rails also serves the web app. It needs `DATABASE_URL`, `SECRET_KEY_BASE` and a proxy that handles HTTPS. Rate limits are counted per instance; live updates go through PostgreSQL, so they work with several.
+
+### Public demo
+
+[render.yaml](render.yaml) describes a free demo on Render, with a database on Neon. With `DEMO=true`, the sign-in page offers the demo accounts, and the data starts over when the app starts and is more than a day old. The first visit after a quiet period takes about a minute, because the free plan sleeps.
