@@ -107,7 +107,14 @@ export interface ApiChanges {
   more: boolean
 }
 
+/** The accounts that anyone may use. Missing outside the public demo. */
+export interface Demo {
+  password: string
+  people: { name: string; email: string }[]
+}
+
 export const api = {
+  demo: () => request<Demo | undefined>('GET', '/demo'),
   changes: (groupId: string, after: number) =>
     request<ApiChanges>('GET', `/groups/${groupId}/changes?after=${after}`),
   push: (groupId: string, mutations: ApiMutation[]) =>
@@ -130,6 +137,7 @@ export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'wrong_credentials') return 'Wrong email or password.'
     if (error.code === 'wrong_password') return 'Wrong password.'
+    if (error.code === 'demo_account') return 'Demo accounts cannot be deleted. They start over every day.'
     if (error.status === 404) return 'This link is not valid any more. Ask for a new one.'
     if (error.status === 429) return 'Too many attempts. Wait a few minutes.'
     const details = Object.entries(error.details).map(([field, messages]) => `${field} ${messages[0]}`)
