@@ -3,7 +3,17 @@ class DemoGroup
   PASSWORD = "split-offline-demo".freeze
   PEOPLE = { "Alice" => "alice@demo.example", "Bruno" => "bruno@demo.example", "Carla" => "carla@demo.example" }.freeze
 
+  LIFETIME = 1.day
+
+  def self.enabled? = ENV["DEMO"] == "true"
+  def self.account?(user) = enabled? && PEOPLE.value?(user.email)
+
   def self.reset! = new.reset!
+
+  # For hosts without scheduled jobs: runs on every start, and only acts once a day.
+  def self.refresh!
+    reset! if User.where(email: PEOPLE.values, created_at: LIFETIME.ago..).count < PEOPLE.size
+  end
 
   def reset!
     ApplicationRecord.transaction do

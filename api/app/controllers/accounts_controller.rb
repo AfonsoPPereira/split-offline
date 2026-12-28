@@ -13,6 +13,8 @@ class AccountsController < ApplicationController
   end
 
   def destroy
+    return render json: { error: "demo_account" }, status: :forbidden if DemoGroup.account?(current_user)
+
     unless current_user.authenticate(params[:password].to_s)
       return render json: { error: "wrong_password" }, status: :unprocessable_content
     end
