@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts the public demo. Render runs its command without a shell, so "&&" needs a script.
+set -e
+bin/rails db:prepare demo:refresh
+exec bin/rails server -b 0.0.0.0

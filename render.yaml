@@ -9,7 +9,7 @@ services:
     region: frankfurt
     healthCheckPath: /up
     # The free plan has no scheduled jobs, but it sleeps when idle, so it starts often.
-    dockerCommand: sh -c "bin/rails db:prepare demo:refresh && exec bin/rails server -b 0.0.0.0"
+    dockerCommand: bin/demo-server
     envVars:
       - key: DEMO
         value: "true"
