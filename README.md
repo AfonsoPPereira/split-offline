@@ -4,7 +4,7 @@ Shared expenses for homes and trips that **keep working without a connection**. 
 
 ![Two phones edit the same expense offline. When they reconnect, the second person compares both versions and chooses.](docs/images/conflict.gif)
 
-> **Status:** the first version is complete and runs locally. There is no public demo yet.
+> **[Try the demo](https://split-offline.onrender.com)** as Alice, Bruno or Carla, without signing up. The first visit after a quiet period takes about a minute, because the free plan sleeps. The data is invented, shared by all visitors, and starts over about once a day.
 
 ## What it does
 
