@@ -95,3 +95,5 @@ The [Dockerfile](Dockerfile) builds one image in which Rails also serves the web
 ### Public demo
 
 [render.yaml](render.yaml) describes a free demo on Render, with a database on Neon. With `DEMO=true`, the sign-in page offers the demo accounts, and the data starts over when the app starts and is more than a day old. The first visit after a quiet period takes about a minute, because the free plan sleeps.
+
+Visits to the demo are counted with GoatCounter, without cookies and without IDs of groups or expenses. Other installations send nothing: see [analytics.ts](web/src/analytics.ts).
