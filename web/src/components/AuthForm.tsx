@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { countEvent } from '../analytics'
 import { api, errorMessage, type Account, type Demo } from '../api/client'
 import { startSession } from '../session'
 
@@ -52,7 +53,10 @@ export function AuthForm({ email: knownEmail, onDone }: { email?: string; onDone
               key={email}
               type="button"
               disabled={busy}
-              onClick={() => void enter(() => api.signIn({ email, password: demo.password }))}
+              onClick={() => {
+                countEvent(`demo-${name.toLowerCase()}`)
+                void enter(() => api.signIn({ email, password: demo.password }))
+              }}
             >
               Enter as {name}
             </button>

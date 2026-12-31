@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Route, Routes } from 'react-router'
+import { usePageViews } from './analytics'
 import { NotFound } from './components/NotFound'
 import { db } from './db/db'
 import { AccountScreen } from './screens/AccountScreen'
@@ -15,6 +16,7 @@ import { SettleScreen } from './screens/SettleScreen'
 import { useSync } from './sync/useSync'
 
 export default function App() {
+  usePageViews()
   const profile = useLiveQuery(async () => (await db.profile.toCollection().first()) ?? null)
   if (profile === undefined) return null
   // Keeps the URL, so an invite link still works after signing in.
