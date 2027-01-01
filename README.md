@@ -4,7 +4,7 @@ Shared expenses for homes and trips that **keep working without a connection**. 
 
 ![Two phones edit the same expense offline. When they reconnect, the second person compares both versions and chooses.](docs/images/conflict.gif)
 
-> **Status:** the first version is complete and runs locally. There is no public demo yet.
+> **[Try the demo](https://split-offline.onrender.com)** as Alice, Bruno or Carla, without signing up. The first visit after a quiet period takes about a minute, because the free plan sleeps. The data is invented, shared by all visitors, and starts over about once a day.
 
 ## What it does
 
@@ -90,4 +90,14 @@ npm run test:e2e
 
 ## Deploy
 
-The [Dockerfile](Dockerfile) builds one image in which Rails also serves the web app. It needs `DATABASE_URL`, `SECRET_KEY_BASE` and a proxy that handles HTTPS. Rate limits are counted per instance; live updates go through PostgreSQL, so they work with several. For a public demo, run `bin/rails demo:reset` daily.
+The [Dockerfile](Dockerfile) builds one image in which Rails also serves the web app. It needs `DATABASE_URL`, `SECRET_KEY_BASE` and a proxy that handles HTTPS. Rate limits are counted per instance; live updates go through PostgreSQL, so they work with several.
+
+### Public demo
+
+[render.yaml](render.yaml) describes a free demo on Render, with a database on Neon. With `DEMO=true`, the sign-in page offers the demo accounts, and the data starts over when the app starts and is more than a day old. The first visit after a quiet period takes about a minute, because the free plan sleeps.
+
+Visits to the demo are counted with GoatCounter, without cookies and without IDs of groups or expenses. Other installations send nothing: see [analytics.ts](web/src/analytics.ts).
+
+## License
+
+[MIT](LICENSE)
