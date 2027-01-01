@@ -1,0 +1,22 @@
+# Public demo on Render's free plan. The database is outside Render, because its
+# free databases are deleted after 30 days. Use a direct connection string, not a
+# pooled one: migrations take a session lock.
+services:
+  - type: web
+    name: split-offline
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /up
+    # The free plan has no scheduled jobs, but it sleeps when idle, so it starts often.
+    dockerCommand: bin/demo-server
+    envVars:
+      - key: DEMO
+        value: "true"
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      # One instance only, so live updates stay in memory and the database can sleep too.
+      - key: CABLE_ADAPTER
+        value: async
